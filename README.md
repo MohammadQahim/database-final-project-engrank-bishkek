@@ -50,10 +50,17 @@ Each center gets a score from 0 to 100:
 │   └── er_diagram.mmd        ER-diagram source (Mermaid)
 ├── scripts/
 │   └── generate_data.py      generates the random data
-└── sql/
-    ├── 01_schema.sql         creates all tables
-    ├── 02_data.sql           inserts the generated data
-    └── 03_queries.sql        basic, advanced and ranking queries
+├── sql/
+│   ├── 01_schema.sql             creates all tables
+│   ├── 02_data.sql               inserts the generated data
+│   ├── 03_queries.sql            basic, advanced and ranking queries
+│   ├── 04_transactions.sql       enrollment transaction, ROLLBACK, SAVEPOINT
+│   ├── 05_indexes.sql            indexes + EXPLAIN ANALYZE before/after
+│   └── 06_users_permissions.sql  roles, users and permissions
+└── backup/
+    ├── BACKUP_RESTORE.md         backup & restore strategy and steps
+    ├── verify_restore.sql        checks the restored database
+    └── backup_engrank.bat        automatic daily backup (Windows)
 ```
 
 ## How to run
@@ -63,22 +70,41 @@ Each center gets a score from 0 to 100:
    CREATE DATABASE engrank;
    ```
 2. Open the Query Tool on `engrank` and run the files in order:
-   `01_schema.sql` → `02_data.sql` → `03_queries.sql`
+   `01_schema.sql` → `02_data.sql` → `03_queries.sql` → `04_transactions.sql` → `05_indexes.sql` → `06_users_permissions.sql`
+
+   Run `04` and `05` only once (to run them again, start over from `01`).
 3. See the final ranking:
    ```sql
    SELECT * FROM center_quality ORDER BY quality_score DESC;
    ```
+
+## Key results
+
+**Quality ranking (top 3):** 1. Manas Language Institute (87.2), 2. Ala-Too Language Academy (86.6), 3. Bishkek English Hub (85.3).
+Chui English Studio has high student ratings but weak exam results: students' opinion and real results do not always agree.
+
+**Indexing (300 000 students):**
+
+| Query | Without index | With index |
+|---|---|---|
+| Search student by name | ~15 ms (Seq Scan) | ~0.05 ms (Index Scan) |
+| Students registered in one month | ~17 ms | ~0.8 ms |
+| Login by `LOWER(email)` | ~41 ms | ~0.05 ms |
+
+**Roles:** admin (everything), center manager (no DELETE), teacher (exam results only), analyst (read-only, no personal data).
+
+**Backup:** `pg_dump` custom format (4.9 MB), restored into `engrank_restore`, verified identical.
 
 ## Progress
 
 - [x] **Step 1:** ER-diagram and normalized schema (11 tables)
 - [x] **Step 2:** Random data generated (10 centers, 40 teachers, 197 groups, 1,500 students, ~1,800 enrollments, payments, exam results, ~1,260 reviews)
 - [x] **Step 3:** SQL queries: 8 basic, 12 advanced, 4 ranking queries + `center_quality` view
-- [x] Tested on my computer in **PostgreSQL 18 / pgAdmin 4**: schema created, data loaded and all queries ran successfully
-- [ ] **Step 4:** Transactions
-- [ ] **Step 5:** Indexing and performance (`EXPLAIN ANALYZE`)
-- [ ] **Step 6:** Users and permissions
-- [ ] **Step 7:** Backup and restore strategy
+- [x] **Step 4:** Transactions: `enroll_student` procedure, COMMIT, ROLLBACK on errors, SAVEPOINT
+- [x] **Step 5:** Indexing and performance with `EXPLAIN ANALYZE`
+- [x] **Step 6:** Users, roles and permissions
+- [x] **Step 7:** Backup and restore strategy, tested in pgAdmin
+- [x] Everything tested on my computer in **PostgreSQL 18 / pgAdmin 4**
 
 ## Tools
 
