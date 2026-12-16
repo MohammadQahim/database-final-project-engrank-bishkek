@@ -1,0 +1,99 @@
+erDiagram
+    DISTRICTS ||--o{ CENTERS : "has"
+    DISTRICTS ||--o{ STUDENTS : "lives in"
+    CENTERS ||--o{ TEACHERS : "employs"
+    CENTERS ||--o{ CLASS_GROUPS : "hosts"
+    LEVELS ||--o{ COURSES : "defines"
+    COURSES ||--o{ CLASS_GROUPS : "runs as"
+    TEACHERS ||--o{ CLASS_GROUPS : "teaches"
+    STUDENTS ||--o{ ENROLLMENTS : "makes"
+    CLASS_GROUPS ||--o{ ENROLLMENTS : "contains"
+    ENROLLMENTS ||--o{ PAYMENTS : "paid by"
+    ENROLLMENTS ||--o| EXAM_RESULTS : "ends with"
+    ENROLLMENTS ||--o| REVIEWS : "rated by"
+
+    DISTRICTS {
+        int district_id PK
+        varchar name UK
+    }
+    CENTERS {
+        int center_id PK
+        int district_id FK
+        varchar name UK
+        varchar address
+        varchar phone
+        date opened_date
+    }
+    LEVELS {
+        int level_id PK
+        varchar code UK
+        varchar name
+        text description
+    }
+    COURSES {
+        int course_id PK
+        int level_id FK
+        varchar title
+        varchar course_type
+        int duration_weeks
+        numeric price_kgs
+    }
+    TEACHERS {
+        int teacher_id PK
+        int center_id FK
+        varchar full_name
+        varchar email UK
+        varchar qualification
+        date hire_date
+    }
+    CLASS_GROUPS {
+        int group_id PK
+        int course_id FK
+        int center_id FK
+        int teacher_id FK
+        varchar group_code UK
+        date start_date
+        date end_date
+        varchar schedule
+        int max_students
+    }
+    STUDENTS {
+        int student_id PK
+        int district_id FK
+        varchar full_name
+        char gender
+        date birth_date
+        varchar phone UK
+        varchar email UK
+        date registered_at
+    }
+    ENROLLMENTS {
+        int enrollment_id PK
+        int student_id FK
+        int group_id FK
+        date enroll_date
+        varchar status
+    }
+    PAYMENTS {
+        int payment_id PK
+        int enrollment_id FK
+        numeric amount_kgs
+        date paid_at
+        varchar method
+    }
+    EXAM_RESULTS {
+        int result_id PK
+        int enrollment_id FK
+        date exam_date
+        int score
+        boolean passed
+    }
+    REVIEWS {
+        int review_id PK
+        int enrollment_id FK
+        smallint teaching_rating
+        smallint materials_rating
+        smallint value_rating
+        text comment
+        date review_date
+    }
