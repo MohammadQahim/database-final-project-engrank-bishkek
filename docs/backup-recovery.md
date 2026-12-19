@@ -1,19 +1,19 @@
-# Backup and Restore Strategy: EngRank Bishkek
+# Backup and Recovery
 
 ## 1. What we protect
 
-The `engrank` database: 11 tables, the `center_quality` view, the `enroll_student` procedure and 33 indexes. Payments and exam results are the most important data, because they cannot be recreated.
+The `engrank` database: 20 tables, 15 views, 18 functions and procedures, 2 triggers and 45 indexes. Payments, exam results, reviews and website accounts are the most important data, because they cannot be recreated.
 
 ## 2. Strategy
 
 | What | How | When | Kept for |
 |---|---|---|---|
-| **Full backup** | `pg_dump` in custom format (`-F c`, compressed) | Every day at 23:00 (`backup_engrank.bat` + Windows Task Scheduler) | Last 7 days |
+| **Full backup** | `pg_dump` in custom format (`-F c`, compressed) | Every day at 23:00 ([`backup/backup_engrank.bat`](../backup/backup_engrank.bat) + Windows Task Scheduler) | Last 7 days |
 | **Before big changes** | Manual backup in pgAdmin | Before changing the schema or importing data | Until the change is checked |
 | **Copy off the computer** | Copy the newest `.backup` file to a USB drive or cloud | Once a week | 4 weeks |
 | **Restore test** | Restore into `engrank_restore` and run `verify_restore.sql` | Once a month | — |
 
-**Why `pg_dump` custom format:** it is compressed (our database is 4.9 MB as a backup file), it can restore one table only if needed, and it works while people are using the database.
+**Why `pg_dump` custom format:** it is compressed (about 5 MB as a backup file), it can restore one table only if needed, and it works while people are using the database.
 
 **Recovery goal:** if the database is lost, at most 1 day of data is lost (last nightly backup), and it can be restored in a few minutes.
 
@@ -46,15 +46,17 @@ pg_restore -U postgres -h localhost -d engrank_restore engrank.backup
 
 Run `verify_restore.sql` in **both** `engrank` and `engrank_restore`. The row counts, total payments, average exam score, number of indexes and best center must be **exactly the same**.
 
-Test result:
+Example of a successful check (both databases print the same values):
 
 | Check | engrank | engrank_restore |
 |---|---|---|
-| Students | 301 500 | 301 500 |
-| Enrollments | 1 769 | 1 769 |
+| Rows in every table | same | same |
 | Total payments (KGS) | 19 725 250 | 19 725 250 |
-| Indexes | 33 | 33 |
+| Average exam score | 70.6039 | 70.6039 |
+| Indexes | 45 | 45 |
 | Best center | Manas Language Institute | Manas Language Institute |
+
+Also run `tests/validation.sql` on the restored copy: all 18 tests and 3 checks must pass there too, which proves the constraints and triggers were restored, not only the data.
 
 ## 6. Export data to CSV (data migration)
 
