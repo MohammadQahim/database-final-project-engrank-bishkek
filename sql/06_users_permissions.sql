@@ -16,6 +16,8 @@
 
 -- ---------------------------------------------------------------------
 -- PART 0. Clean up (so the file can be run again)
+-- Roles belong to the whole server. If another database (e.g. engrank_restore
+-- after a backup test) still uses a role, we keep the role and just reset it.
 -- ---------------------------------------------------------------------
 DO $$
 DECLARE r TEXT;
@@ -24,8 +26,12 @@ BEGIN
                              'engrank_admin','center_manager','teacher_role','analyst_role']
     LOOP
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
-            EXECUTE format('DROP OWNED BY %I', r);
-            EXECUTE format('DROP ROLE %I', r);
+            EXECUTE format('DROP OWNED BY %I', r);          -- removes its rights in THIS database
+            BEGIN
+                EXECUTE format('DROP ROLE %I', r);
+            EXCEPTION WHEN dependent_objects_still_exist THEN
+                RAISE NOTICE 'Role % is still used in another database - kept and reset', r;
+            END;
         END IF;
     END LOOP;
 END $$;
@@ -34,10 +40,15 @@ END $$;
 -- ---------------------------------------------------------------------
 -- PART 1. Group roles (no login, they only hold permissions)
 -- ---------------------------------------------------------------------
-CREATE ROLE engrank_admin  NOLOGIN;
-CREATE ROLE center_manager NOLOGIN;
-CREATE ROLE teacher_role   NOLOGIN;
-CREATE ROLE analyst_role   NOLOGIN;
+DO $$
+DECLARE r TEXT;
+BEGIN
+    FOREACH r IN ARRAY ARRAY['engrank_admin','center_manager','teacher_role','analyst_role'] LOOP
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+            EXECUTE format('CREATE ROLE %I NOLOGIN', r);
+        END IF;
+    END LOOP;
+END $$;
 
 -- nobody gets anything by default
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC;
@@ -77,11 +88,22 @@ GRANT SELECT (student_id, gender, birth_date, district_id, registered_at)
 -- ---------------------------------------------------------------------
 -- PART 3. Login users (real people) that get a role
 -- ---------------------------------------------------------------------
-CREATE USER admin_azamat    WITH PASSWORD 'Admin#2026'   IN ROLE engrank_admin;
-CREATE USER manager_aigerim WITH PASSWORD 'Manager#2026' IN ROLE center_manager;
-CREATE USER teacher_nurlan  WITH PASSWORD 'Teacher#2026' IN ROLE teacher_role;
-CREATE USER analyst_asel    WITH PASSWORD 'Analyst#2026' IN ROLE analyst_role
-       CONNECTION LIMIT 2;                                         -- max 2 sessions
+DO $$
+DECLARE u RECORD;
+BEGIN
+    FOR u IN SELECT * FROM (VALUES ('admin_azamat',    'Admin#2026',   'engrank_admin',  -1),
+                                   ('manager_aigerim', 'Manager#2026', 'center_manager', -1),
+                                   ('teacher_nurlan',  'Teacher#2026', 'teacher_role',   -1),
+                                   ('analyst_asel',    'Analyst#2026', 'analyst_role',    2))  -- max 2 sessions
+                      v(name, pass, grp, conn_limit)
+    LOOP
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = u.name) THEN
+            EXECUTE format('CREATE USER %I WITH PASSWORD %L', u.name, u.pass);
+        END IF;
+        EXECUTE format('ALTER USER %I WITH LOGIN PASSWORD %L CONNECTION LIMIT %s', u.name, u.pass, u.conn_limit);
+        EXECUTE format('GRANT %I TO %I', u.grp, u.name);
+    END LOOP;
+END $$;
 
 
 -- ---------------------------------------------------------------------
