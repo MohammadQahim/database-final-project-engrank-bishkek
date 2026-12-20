@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="{{ url_for('ranking') }}" class="tag">← Back to ranking</a></p>
+<h1>{{ c.center }}</h1>
+<p class="sub">{{ c.district }} district · {{ c.address }} · {{ c.phone }} · since {{ c.opened_date.year }}</p>
+
+{% if c.quality_score is not none %}
+<div class="card" style="display:flex;gap:30px;flex-wrap:wrap;">
+  <div><div class="tag">Quality score (all time)</div><div style="font-size:28px;font-weight:700;color:var(--brand);">{{ c.quality_score }}</div></div>
+  <div><div class="tag">Avg exam score</div><div style="font-size:28px;font-weight:700;">{{ c.avg_score }}</div></div>
+  <div><div class="tag">Student rating</div><div style="font-size:28px;font-weight:700;">{{ c.avg_rating }} <span class="stars">★</span></div></div>
+  <div><div class="tag">Pass rate</div><div style="font-size:28px;font-weight:700;">{{ c.pass_rate_pct }}%</div></div>
+  <div><div class="tag">Dropout</div><div style="font-size:28px;font-weight:700;">{{ c.dropout_pct }}%</div></div>
+</div>
+{% else %}
+<div class="card"><p class="tag" style="margin:0;">No survey data for this center yet, so it is not ranked.</p></div>
+{% endif %}
+
+{% if history %}
+<div class="card">
+<h3 style="margin-top:0;">Quality score every 6 months</h3>
+<table><tr>{% for h in history %}<th class="num">{{ h.period }}</th>{% endfor %}</tr>
+<tr>{% for h in history %}<td class="num"><span class="score">{{ h.quality_score }}</span></td>{% endfor %}</tr></table>
+</div>
+{% endif %}
+
+<div class="grid">
+<div class="card">
+<h3 style="margin-top:0;">Courses &amp; fees</h3>
+<table>
+  <tr><th>Course</th><th>Level</th><th class="num">Weeks</th><th class="num">Fee (KGS)</th></tr>
+  {% for o in offered %}
+  <tr><td>{{ o.title }}</td><td>{{ o.level }}</td><td class="num">{{ o.duration_weeks }}</td>
+      <td class="num">{{ "{:,.0f}".format(o.price_kgs) }}</td></tr>
+  {% else %}<tr><td colspan="4" class="tag">No courses listed yet.</td></tr>{% endfor %}
+</table>
+</div>
+<div class="card">
+<h3 style="margin-top:0;">Teachers</h3>
+<table>
+  <tr><th>Name</th><th>Qualification</th><th class="num">Years</th><th class="num">Avg exam</th></tr>
+  {% for t in teachers %}
+  <tr><td>{{ t.full_name }} <span class="chip {{ 'native' if t.is_native }}">{{ 'native' if t.is_native else 'local' }}</span></td><td class="tag">{{ t.qualification }}</td>
+      <td class="num">{{ t.years_at_center }}</td>
+      <td class="num">{{ t.avg_exam_score if t.avg_exam_score is not none else '–' }}</td></tr>
+  {% else %}<tr><td colspan="4" class="tag">No teachers listed yet.</td></tr>{% endfor %}
+</table>
+</div>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0;">Upcoming groups</h3>
+<table>
+  <tr><th>Starts</th><th>Course</th><th>Teacher</th><th>Format</th><th>When</th><th class="num">Fee (KGS)</th></tr>
+  {% for u in upcoming %}
+  <tr><td>{{ u.start_date.strftime('%d %b %Y') }}</td><td><b>{{ u.title }}</b> <span class="tag">{{ u.level }}</span></td>
+      <td>{{ u.teacher }} <span class="chip {{ 'native' if u.is_native }}">{{ 'native' if u.is_native else 'local' }}</span></td>
+      <td><span class="chip">{{ u.format }}</span></td><td class="tag">{{ u.schedule }} ({{ u.time_slot }})</td>
+      <td class="num">{{ "{:,.0f}".format(u.price_kgs) }}</td></tr>
+  {% else %}<tr><td colspan="6" class="tag">No upcoming groups listed.</td></tr>{% endfor %}
+</table>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0;">Latest student reviews</h3>
+<table>
+  <tr><th>Course</th><th>Comment</th><th class="num">Teaching</th><th class="num">Materials</th><th class="num">Value</th><th>Date</th></tr>
+  {% for r in reviews %}
+  <tr><td class="tag">{{ r.course }}</td><td>{{ r.comment }}</td>
+      <td class="num">{{ r.teaching_rating }}</td><td class="num">{{ r.materials_rating }}</td>
+      <td class="num">{{ r.value_rating }}</td><td class="tag">{{ r.review_date }}</td></tr>
+  {% else %}<tr><td colspan="6" class="tag">No reviews yet.</td></tr>{% endfor %}
+</table>
+</div>
+
+{% if qa %}
+<div class="card">
+<h3 style="margin-top:0;">Questions &amp; answers</h3>
+{% for q in qa %}
+<div class="q"><div><b>Q:</b> {{ q.question }}</div><div style="margin-top:4px;"><b>A:</b> {{ q.answer }}</div></div>
+{% endfor %}
+</div>
+{% endif %}
+
+{% if session.user.role == 'student' %}
+<div class="card">
+<h3 style="margin-top:0;">Studied here? Help other students</h3>
+<details>
+  <summary>Write a review</summary>
+  <form method="post" action="{{ url_for('submit_review', center_id=c.center_id) }}" style="margin-top:10px;">
+    <label>Which course did you finish?
+    <select name="group_id" required>{% for g in reviewable %}<option value="{{ g.group_id }}">{{ g.title }} with {{ g.teacher }} ({{ g.start_date.strftime('%b %Y') }} – {{ g.end_date.strftime('%b %Y') }})</option>{% endfor %}</select></label>
+    <div class="row3">
+      {% for f, l in [('teaching','Teaching'),('materials','Materials'),('value','Value for money')] %}
+      <label>{{ l }}<select name="{{ f }}" required><option value="" disabled selected>choose</option>{% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ '★' * n }} ({{ n }})</option>{% endfor %}</select></label>
+      {% endfor %}
+    </div>
+    <div class="row">
+      <label>Final exam score (0–100, optional)<input name="exam_score" type="number"></label>
+      <label>Comment<input name="comment" placeholder="What was good or bad?"></label>
+    </div>
+    <button>Send review</button> <span class="tag">The admin checks every review before it counts in the ranking.</span>
+  </form>
+</details>
+<details style="margin-top:12px;">
+  <summary>Report wrong information</summary>
+  <form method="post" action="{{ url_for('report', center_id=c.center_id) }}" style="margin-top:10px;">
+    <div class="row">
+      <label>What is wrong?<select name="topic">{% for t in ['fee','address','phone','teacher','schedule','other'] %}<option>{{ t }}</option>{% endfor %}</select></label>
+      <label>Details<input name="message" required placeholder="e.g. IELTS Intensive now costs 20 000 KGS"></label>
+    </div>
+    <button>Send report</button>
+  </form>
+</details>
+<details style="margin-top:12px;">
+  <summary>Ask a question</summary>
+  <form method="post" action="{{ url_for('ask', center_id=c.center_id) }}" style="margin-top:10px;">
+    <label>Your question<input name="question" required placeholder="e.g. Is there an evening IELTS group?"></label>
+    <button>Ask</button>
+  </form>
+</details>
+</div>
+{% endif %}
+{% endblock %}

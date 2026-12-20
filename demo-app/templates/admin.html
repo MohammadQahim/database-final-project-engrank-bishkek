@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Admin panel</h1>
+<p class="sub">You are the neutral editor: check what students send, and enter data from the centers' websites and surveys for every center equally.</p>
+
+<div class="card" style="display:flex;gap:40px;">
+  <div><div class="tag">Centers</div><div style="font-size:26px;font-weight:700;">{{ stats.centers }}</div></div>
+  <div><div class="tag">Teachers</div><div style="font-size:26px;font-weight:700;">{{ stats.teachers }}</div></div>
+  <div><div class="tag">Courses</div><div style="font-size:26px;font-weight:700;">{{ stats.courses }}</div></div>
+  <div><div class="tag">Student accounts</div><div style="font-size:26px;font-weight:700;">{{ stats.accounts }}</div></div>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0;">Work queue</h3>
+<p class="tag">Reviews, reports and questions sent by students.</p>
+
+<h4 style="margin:14px 0 6px;">Reviews waiting for approval ({{ pending|length }})</h4>
+{% for r in pending %}
+<div class="q">
+  <div><b>{{ r.student }}</b> <span class="tag">{{ r.email }}</span> → <b>{{ r.center }}</b>, {{ r.course }} (ended {{ r.end_date }})</div>
+  <div class="tag">Teaching {{ r.teaching }} · Materials {{ r.materials }} · Value {{ r.value }} · Exam {{ r.exam_score if r.exam_score is not none else '–' }}</div>
+  {% if r.comment %}<div>“{{ r.comment }}”</div>{% endif %}
+  <form method="post" action="{{ url_for('moderate_review', review_id=r.review_id) }}" style="display:flex;gap:8px;margin-top:6px;">
+    <button class="small" name="action" value="approve">Approve</button>
+    <input name="note" placeholder="Reason if rejecting" style="max-width:260px;margin:0;">
+    <button class="small ghost" name="action" value="reject">Reject</button>
+  </form>
+</div>
+{% else %}<p class="tag">No reviews waiting.</p>{% endfor %}
+
+<h4 style="margin:18px 0 6px;">Reports of wrong information ({{ reports|length }})</h4>
+{% for r in reports %}
+<div class="q">
+  <div><b>{{ r.center }}</b> · {{ r.topic }} · <span class="tag">from {{ r.student }}</span></div>
+  <div>{{ r.message }}</div>
+  <form method="post" action="{{ url_for('resolve_report', report_id=r.report_id) }}" style="display:flex;gap:8px;margin-top:6px;">
+    <input name="note" placeholder="What did you fix?" style="max-width:320px;margin:0;">
+    <button class="small">Mark resolved</button>
+  </form>
+</div>
+{% else %}<p class="tag">No open reports.</p>{% endfor %}
+
+<h4 style="margin:18px 0 6px;">Questions to answer ({{ questions|length }})</h4>
+{% for q in questions %}
+<div class="q">
+  <div><b>{{ q.center }}</b> · <span class="tag">from {{ q.student }}</span></div>
+  <div>{{ q.question }}</div>
+  <form method="post" action="{{ url_for('answer_question', question_id=q.question_id) }}" style="display:flex;gap:8px;margin-top:6px;">
+    <input name="answer" required placeholder="Answer (shown on the center page)" style="margin:0;">
+    <button class="small">Publish answer</button>
+  </form>
+</div>
+{% else %}<p class="tag">No questions waiting.</p>{% endfor %}
+</div>
+
+<h2 style="font-size:19px;margin:26px 0 10px;">Data entry</h2>
+<div class="card">
+<h3 style="margin-top:0;">1. Enter a student survey response</h3>
+<p class="tag">Saves the student, the enrollment, the exam result and the review together in one transaction. If one value is wrong, nothing is saved.</p>
+<form method="post" action="{{ url_for('add_survey') }}">
+  <label>Course the student finished
+  <select name="group_id" required>
+    {% for g in finished %}<option value="{{ g.group_id }}">{{ g.center }} — {{ g.title }} (ended {{ g.end_date }})</option>{% endfor %}
+  </select></label>
+  <div class="row3">
+    <label>Student name<input name="full_name" required></label>
+    <label>Phone<input name="phone" required placeholder="+996 ..."></label>
+    <label>Birth date<input name="birth_date" type="date" required></label>
+  </div>
+  <div class="row3">
+    <label>Gender<select name="gender"><option value="F">F</option><option value="M">M</option></select></label>
+    <label>Lives in district<select name="district_id">{% for d in districts %}<option value="{{ d.district_id }}">{{ d.name }}</option>{% endfor %}</select></label>
+    <label>Final exam score (0–100, empty if none)<input name="score" type="number"></label>
+  </div>
+  <div class="row3">
+    <label>Teaching (1–5)<input name="teaching" type="number" required></label>
+    <label>Materials (1–5)<input name="materials" type="number" required></label>
+    <label>Value for money (1–5)<input name="value" type="number" required></label>
+  </div>
+  <label>Comment<input name="comment" placeholder="optional"></label>
+  <button>Save survey response</button>
+</form>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0;">2. Add an upcoming group</h3>
+<p class="tag">Copy the schedule from the center's website. The time slot (morning / evening …) is filled in by a trigger.</p>
+<form method="post" action="{{ url_for('add_group') }}">
+  <div class="row3">
+    <label>Teacher (center)<select name="teacher">{% for t in teachers %}<option value="{{ t.teacher_id }}:{{ centers|selectattr('name','equalto',t.center)|map(attribute='center_id')|first }}">{{ t.center }} — {{ t.full_name }}</option>{% endfor %}</select></label>
+    <label>Course<select name="course_id">{% for c in courses %}<option value="{{ c.course_id }}">{{ c.title }}</option>{% endfor %}</select></label>
+    <label>Start date<input name="start_date" type="date" required></label>
+  </div>
+  <div class="row3">
+    <label>Schedule<input name="schedule" required placeholder="Mon/Wed/Fri 18:30"></label>
+    <label>Format<select name="format"><option value="offline">Offline</option><option value="online">Online</option></select></label>
+    <label>Group size (4–20)<input name="max_students" type="number" required value="12"></label>
+  </div>
+  <button>Add group</button>
+</form>
+</div>
+
+<div class="grid">
+<div class="card">
+<h3 style="margin-top:0;">3. Change a course fee</h3>
+<form method="post" action="{{ url_for('change_fee') }}">
+  <label>Course<select name="course_id">{% for c in courses %}<option value="{{ c.course_id }}">{{ c.title }} — now {{ "{:,.0f}".format(c.price_kgs) }} KGS</option>{% endfor %}</select></label>
+  <label>New fee (KGS)<input name="price_kgs" type="number" step="100" required></label>
+  <button>Update fee</button>
+</form>
+{% if price_log %}
+<p class="tag" style="margin:14px 0 4px;">Fee history (saved automatically by a trigger):</p>
+<table>{% for p in price_log %}<tr><td class="tag">{{ p.changed_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ p.title }}</td>
+  <td class="num">{{ "{:,.0f}".format(p.old_price) }} → {{ "{:,.0f}".format(p.new_price) }}</td></tr>{% endfor %}</table>
+{% endif %}
+</div>
+
+<div class="card">
+<h3 style="margin-top:0;">4. Add a teacher</h3>
+<form method="post" action="{{ url_for('add_teacher') }}">
+  <label>Center<select name="center_id">{% for c in centers %}<option value="{{ c.center_id }}">{{ c.name }}</option>{% endfor %}</select></label>
+  <div class="row">
+    <label>Full name<input name="full_name" required></label>
+    <label>Email<input name="email" type="email" required></label>
+  </div>
+  <div class="row">
+    <label>Qualification<select name="qualification">{% for q in ['CELTA','DELTA','TESOL','TEFL','Bachelor in English'] %}<option>{{ q }}</option>{% endfor %}</select></label>
+    <label>Hire date<input name="hire_date" type="date" required></label>
+  </div>
+  <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" name="is_native" value="yes" style="width:auto;margin:0;"> Native English speaker</label>
+  <button>Add teacher</button>
+</form>
+</div>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0;">5. Add a new center</h3>
+<form method="post" action="{{ url_for('add_center') }}">
+  <div class="row3">
+    <label>Name<input name="name" required></label>
+    <label>District<select name="district_id">{% for d in districts %}<option value="{{ d.district_id }}">{{ d.name }}</option>{% endfor %}</select></label>
+    <label>Opened<input name="opened_date" type="date" required></label>
+  </div>
+  <div class="row">
+    <label>Address<input name="address" required></label>
+    <label>Phone<input name="phone" required></label>
+  </div>
+  <button>Add center</button>
+</form>
+</div>
+{% endblock %}

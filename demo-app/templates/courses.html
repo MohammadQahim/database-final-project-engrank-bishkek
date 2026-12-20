@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Courses &amp; fees</h1>
+<p class="sub">All English courses offered by centers in Bishkek, with level, length and fee. Fees are checked every 6 months.</p>
+<div class="card">
+<table>
+  <tr><th>Course</th><th>Type</th><th>Level</th><th class="num">Weeks</th>
+      <th class="num">Fee (KGS)</th><th class="num">Centers offering</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td><b>{{ r.title }}</b>{% if r.fee_changed_at %}<span class="badge">fee updated {{ r.fee_changed_at.strftime('%Y-%m-%d') }}</span>{% endif %}</td>
+    <td class="tag">{{ r.course_type }}</td>
+    <td>{{ r.level }}</td>
+    <td class="num">{{ r.duration_weeks }}</td>
+    <td class="num">{{ "{:,.0f}".format(r.price_kgs) }}</td>
+    <td class="num">{{ r.centers_offering }}</td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

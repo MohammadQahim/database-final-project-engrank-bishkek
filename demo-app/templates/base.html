@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EngRank Bishkek</title>
+<style>
+  :root { --ink:#1d2330; --muted:#6b7385; --line:#e4e7ee; --bg:#f6f7fb; --brand:#2952a3; --good:#1e8a5a; --bad:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--line); }
+  .bar { max-width:1100px; margin:auto; padding:14px 20px; display:flex; align-items:center; gap:24px; }
+  .logo { font-weight:700; font-size:18px; color:var(--brand); text-decoration:none; }
+  nav a { color:var(--ink); text-decoration:none; margin-right:14px; font-size:14px; }
+  nav a.on { color:var(--brand); font-weight:600; }
+  .who { margin-left:auto; font-size:14px; color:var(--muted); }
+  .who a { color:var(--brand); margin-left:10px; }
+  main { max-width:1100px; margin:auto; padding:24px 20px 60px; }
+  h1 { font-size:24px; margin:4px 0 6px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:18px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em;
+       padding:10px 8px; border-bottom:1px solid var(--line); }
+  td { padding:10px 8px; border-bottom:1px solid var(--line); }
+  td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom:none; }
+  .rank { font-weight:700; width:40px; }
+  .score { display:inline-block; min-width:52px; text-align:center; padding:3px 8px; border-radius:6px;
+           background:#e8eefb; color:var(--brand); font-weight:700; }
+  a.center { color:var(--ink); font-weight:600; text-decoration:none; }
+  a.center:hover { color:var(--brand); }
+  .tag { font-size:12px; color:var(--muted); }
+  .note { font-size:12px; color:var(--muted); margin-top:20px; }
+  .flash { background:#fdecea; color:var(--bad); padding:10px 12px; border-radius:6px; margin-bottom:14px; font-size:14px; }
+  .stars { color:#d4a017; letter-spacing:1px; }
+  .flash.ok { background:#e3f4ec; color:var(--good); }
+  input, select, textarea { width:100%; padding:8px; margin:3px 0 10px; border:1px solid var(--line); border-radius:6px; font:inherit; font-size:14px; }
+  label { font-size:13px; color:var(--muted); }
+  button { padding:9px 16px; border:0; border-radius:6px; background:var(--brand); color:#fff; font-size:14px; cursor:pointer; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .seats { display:inline-block; width:70px; height:7px; background:#eef0f4; border-radius:4px; vertical-align:middle; margin-right:6px; overflow:hidden; }
+  .seats span { display:block; height:100%; background:var(--brand); }
+  .full { color:var(--bad); font-weight:600; }
+  .few { color:#b9770e; font-weight:600; }
+  button.small { padding:6px 12px; font-size:13px; }
+  button.ghost { background:#fff; color:var(--bad); border:1px solid #f0c9c4; }
+  button:disabled { background:#c9ced8; cursor:not-allowed; }
+  .match { display:inline-block; min-width:46px; text-align:center; padding:3px 7px; border-radius:6px; background:#e3f4ec; color:var(--good); font-weight:700; }
+  .chip { display:inline-block; font-size:12px; padding:1px 7px; border-radius:20px; background:#eef0f4; margin:1px 2px 1px 0; }
+  .chip.native { background:#e8eefb; color:var(--brand); }
+  .q { padding:12px 0; border-bottom:1px solid var(--line); }
+  .q label { display:inline-block; margin-right:16px; color:var(--ink); font-size:14px; }
+  .q input { width:auto; margin-right:4px; }
+  .status { font-size:12px; padding:2px 8px; border-radius:20px; background:#fff3d6; color:#8a6100; }
+  .status.approved, .status.resolved, .status.answered { background:#e3f4ec; color:var(--good); }
+  .status.rejected { background:#fdecea; color:var(--bad); }
+  details summary { cursor:pointer; color:var(--brand); font-weight:600; }
+  .badge { font-size:11px; padding:2px 7px; border-radius:20px; background:#fff3d6; color:#8a6100; margin-left:6px; }
+</style>
+</head>
+<body>
+{% if session.user %}
+<header><div class="bar">
+  <a class="logo" href="{{ url_for('ranking') }}">EngRank Bishkek</a>
+  <nav>
+    <a href="{{ url_for('ranking') }}" class="{{ 'on' if request.endpoint=='ranking' }}">Center ranking</a>
+    <a href="{{ url_for('by_type') }}" class="{{ 'on' if request.endpoint=='by_type' }}">By course type</a>
+    <a href="{{ url_for('courses') }}" class="{{ 'on' if request.endpoint=='courses' }}">Courses &amp; fees</a>
+    {% if session.user.role == 'student' %}
+    <a href="{{ url_for('find') }}" class="{{ 'on' if request.endpoint in ('find','level_test') }}">Find my course</a>
+    <a href="{{ url_for('activity') }}" class="{{ 'on' if request.endpoint=='activity' }}">My activity</a>
+    {% endif %}
+    {% if session.user.role == 'admin' %}
+    <a href="{{ url_for('admin') }}" class="{{ 'on' if request.endpoint=='admin' }}">Admin panel</a>
+    {% endif %}
+  </nav>
+  <div class="who">{{ session.user.full_name }} ({{ session.user.role }})<a href="{{ url_for('logout') }}">Log out</a></div>
+</div></header>
+{% endif %}
+<main>
+{% for cat, m in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+{% block content %}{% endblock %}
+<p class="note">All data is fictional and randomly generated for a university database project.</p>
+</main>
+</body>
+</html>

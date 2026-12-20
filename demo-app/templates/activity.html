@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>My activity</h1>
+<p class="sub">Your reviews, reports and questions, and the admin's replies.</p>
+<div class="card">
+{% if rows %}
+<table>
+  <tr><th>Date</th><th>Type</th><th>Center</th><th>About</th><th>Status</th><th>Admin reply</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td class="tag">{{ r.created_at.strftime('%d %b %Y') }}</td>
+    <td>{{ r.kind }}</td>
+    <td>{{ r.center }}</td>
+    <td>{{ r.about }}</td>
+    <td><span class="status {{ r.status }}">{{ r.status }}</span></td>
+    <td class="tag">{{ r.reply or '–' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="tag">Nothing yet. Open any center page to write a review, report wrong information or ask a question.</p>
+{% endif %}
+</div>
+{% endblock %}

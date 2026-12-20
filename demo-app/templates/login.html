@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:380px;margin:50px auto 0;">
+  <h1>EngRank Bishkek</h1>
+  <p class="sub">Find the best English course in Bishkek for your level, schedule and budget, based on real student results.</p>
+  <form method="post">
+    <label>Email<input name="email" type="email" required autofocus></label>
+    <label>Password<input name="password" type="password" required></label>
+    <button style="width:100%;">Log in</button>
+  </form>
+  <p class="tag" style="margin-top:14px;">No account? <a href="{{ url_for('signup') }}">Sign up with your email</a></p>
+  <p class="tag">Demo: <b>student@mail.kg</b> / student123 · <b>admin@engrank.kg</b> / admin123</p>
+</div>
+{% endblock %}
