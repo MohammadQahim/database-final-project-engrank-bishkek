@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Level test</h1>
+<p class="sub">12 questions from beginner (A1) to proficiency (C2). Choose the best answer. Skip a question if you don't know it.</p>
+<form method="post" class="card">
+  {% for q in questions %}
+  <div class="q">
+    <div style="margin-bottom:6px;"><b>{{ loop.index }}.</b> {{ q.question }}</div>
+    {% for key in ['a','b','c','d'] %}
+    <label><input type="radio" name="q{{ q.question_id }}" value="{{ key }}">{{ q['option_' + key] }}</label>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  <p><button>Finish and see my level</button></p>
+</form>
+{% endblock %}

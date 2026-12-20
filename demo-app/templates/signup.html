@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:380px;margin:50px auto 0;">
+  <h1>Create an account</h1>
+  <p class="sub">Free for students. Take a level test, get course suggestions that fit you, and review centers you studied at.</p>
+  <form method="post">
+    <label>Full name<input name="full_name" required autofocus></label>
+    <label>Email<input name="email" type="email" required></label>
+    <label>Password (at least 6 characters)<input name="password" type="password" required></label>
+    <div class="row">
+      <label>Phone<input name="phone" required placeholder="+996 ..."></label>
+      <label>Birth date<input name="birth_date" type="date" required></label>
+    </div>
+    <div class="row">
+      <label>Gender<select name="gender"><option value="F">Female</option><option value="M">Male</option></select></label>
+      <label>District<select name="district_id">{% for d in districts %}<option value="{{ d.district_id }}">{{ d.name }}</option>{% endfor %}</select></label>
+    </div>
+    <button style="width:100%;">Sign up</button>
+  </form>
+  <p class="tag" style="margin-top:14px;">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+</div>
+{% endblock %}

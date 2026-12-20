@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Best centers for {{ course_type }}</h1>
+<p class="sub">Choose a course type to see which centers give the best results for it.</p>
+<form method="get" class="card" style="display:flex;gap:10px;align-items:center;">
+  <label for="type" style="white-space:nowrap;">Course type:</label>
+  <select id="type" name="type" onchange="this.form.submit()" style="max-width:260px;margin:0;">
+    {% for t in types %}<option {{ 'selected' if t == course_type }}>{{ t }}</option>{% endfor %}
+  </select>
+</form>
+<div class="card">
+{% if rows %}
+<table>
+  <tr><th>#</th><th>Center</th><th class="num">Exams</th><th class="num">Avg exam</th>
+      <th class="num">Rating</th><th class="num">Pass rate</th><th class="num">Quality</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td class="rank">{{ r.rank }}</td>
+    <td><a class="center" href="{{ url_for('center', center_id=r.center_id) }}">{{ r.center }}</a></td>
+    <td class="num">{{ r.exams }}</td>
+    <td class="num">{{ r.avg_score }}</td>
+    <td class="num">{{ r.avg_rating if r.avg_rating is not none else '–' }}</td>
+    <td class="num">{{ r.pass_rate_pct }}%</td>
+    <td class="num"><span class="score">{{ r.quality_score }}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<p class="tag">Not enough survey data yet for this course type.</p>{% endif %}
+</div>
+{% endblock %}

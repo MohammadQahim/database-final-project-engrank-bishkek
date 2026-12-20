@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Best English centers in Bishkek</h1>
+<p class="sub">Quality score = 40% exam score + 30% student rating + 20% pass rate + 10% retention. Updated every 6 months.</p>
+<form method="get" class="card" style="display:flex;gap:10px;align-items:center;">
+  <label for="period" style="white-space:nowrap;">Rating period:</label>
+  <select id="period" name="period" onchange="this.form.submit()" style="max-width:220px;margin:0;">
+    {% for p in periods %}<option value="{{ p }}" {{ 'selected' if p == period }}>{{ p }} ({{ 'Jan–Jun' if p.endswith('H1') else 'Jul–Dec' }} {{ p[:4] }})</option>{% endfor %}
+    <option value="all" {{ 'selected' if period == 'all' }}>All time</option>
+  </select>
+</form>
+<div class="card">
+<table>
+  <tr><th>#</th><th>Center</th><th>District</th>
+      <th class="num">Avg exam</th><th class="num">Rating</th><th class="num">Pass rate</th>
+      <th class="num">Dropout</th><th class="num">Quality</th></tr>
+  {% for c in centers %}
+  <tr>
+    <td class="rank">{{ c.rank }}</td>
+    <td><a class="center" href="{{ url_for('center', center_id=c.center_id) }}">{{ c.center }}</a></td>
+    <td class="tag">{{ c.district }}</td>
+    <td class="num">{{ c.avg_score }}</td>
+    <td class="num">{{ c.avg_rating }} <span class="stars">★</span></td>
+    <td class="num">{{ c.pass_rate_pct }}%</td>
+    <td class="num">{{ c.dropout_pct }}%</td>
+    <td class="num"><span class="score">{{ c.quality_score }}</span></td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}
