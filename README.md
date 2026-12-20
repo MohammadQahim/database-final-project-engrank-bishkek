@@ -6,7 +6,7 @@ A PostgreSQL database that compares English language centers in Bishkek by real 
 
 | | |
 |---|---|
-| **Author** | *Your full name (student ID), your AUCA email* |
+| **Author** | Mohammad Qahim Sadiqi (sm12253@auca.kg) |
 | **Course** | Databases, COM-424.1, Fall 2026 |
 | **Instructor** | Gulzada Esenalieva |
 | **Database** | PostgreSQL 18 |
@@ -29,7 +29,7 @@ A PostgreSQL database that compares English language centers in Bishkek by real 
 | Index test | ~15 ms → ~0.05 ms on 300,000 students ([indexing](docs/indexing.md)) |
 | Backup and restore | `pg_dump` → `pg_restore` into a separate database, verified identical ([backup](docs/backup-recovery.md)) |
 | Security | 6 database roles + 2 limited website users, bcrypt passwords, parameterized queries |
-| Demo | Local Flask app: level test, recommendations, reviews with admin approval (added in the next update) |
+| Demo | Local Flask app: level test, recommendations, reviews with admin approval ([demo-app](demo-app/README.md)) |
 
 ## Contents
 
@@ -97,6 +97,7 @@ Requirements: PostgreSQL 18 and pgAdmin 4.
    ```sql
    SELECT * FROM center_quality ORDER BY quality_score DESC;
    ```
+5. Optional: start the demo website, see [demo-app/README.md](demo-app/README.md).
 
 **Important:** `04` and `05` should be run only once (to start over, run everything again from `01`). If you re-run `07`, re-run `08` after it.
 
@@ -180,7 +181,8 @@ Full column list: [data dictionary](docs/data-dictionary.md).
 │   ├── normalization.md         1NF → 3NF
 │   ├── indexing.md              indexes and measurements
 │   ├── backup-recovery.md       backup strategy and restore steps
-│   └── er-diagram.png / .mmd    ER diagram (image and Mermaid source)
+│   ├── er-diagram.png / .mmd    ER diagram (image and Mermaid source)
+│   └── screenshots/             demo app pages
 ├── sql/
 │   ├── 01_schema.sql            core tables
 │   ├── 02_data.sql              generated data
@@ -196,8 +198,13 @@ Full column list: [data dictionary](docs/data-dictionary.md).
 ├── backup/
 │   ├── backup_engrank.bat       automatic daily backup (Windows)
 │   └── verify_restore.sql       compares original and restored database
-└── scripts/
-    └── generate_data.py         generates the fictional data
+├── scripts/
+│   └── generate_data.py         generates the fictional data
+└── demo-app/                    local Flask website
+    ├── app.py
+    ├── templates/
+    ├── requirements.txt
+    └── README.md
 ```
 
 ## 7. SQL Reporting and the Quality Score
@@ -269,7 +276,24 @@ Daily `pg_dump` in custom format, 7 days kept, a weekly copy off the computer an
 
 ## 13. Local Demo Application
 
-The database is ready for a small local website: website accounts, the level test, recommendations, reviews with admin approval, reports and questions are all implemented in `07_web_app.sql` and `08_student_features.sql`, with two limited database users (`web_app`, `web_admin`). The Flask demo application that uses them is added in the next update.
+A small Flask website in [`demo-app/`](demo-app/README.md) that runs only on the local computer (`http://127.0.0.1:5000`).
+
+| Student | Admin |
+|---|---|
+| Sign up with email, log in | Work queue: approve/reject reviews, resolve reports, answer questions |
+| Level test → level and progress | Enter survey responses |
+| Preferences → recommended groups with match % | Add upcoming groups, teachers, centers |
+| Rankings, courses & fees, center pages | Change course fees (history kept) |
+| Review, report, ask; see replies in My activity | |
+
+Demo accounts: `student@mail.kg` / `student123`, `admin@engrank.kg` / `admin123`.
+
+| | |
+|---|---|
+| ![Find my course](docs/screenshots/02-find-my-course.png) | ![Admin panel](docs/screenshots/09-admin-panel.png) |
+| Find my course: level, progress, preferences, recommendations | Admin work queue and data entry |
+
+More screenshots in [`docs/screenshots/`](docs/screenshots/).
 
 ## 14. Current Limitations
 
