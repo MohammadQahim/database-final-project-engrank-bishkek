@@ -60,4 +60,5 @@ You can also create a new student account on the **Sign up** page.
 
 - The website connects as **`web_app`** (students and visitors) or **`web_admin`** (when the admin is logged in). Both can use only views and procedures; neither can read password hashes, and `web_admin` can change only the `price_kgs` column of `courses`.
 - Every query uses `%s` parameters, so user input is never pasted into SQL (no SQL injection).
+  `python injection_demo.py` shows it: the same search written with string concatenation leaks all 17 courses for `x' OR '1'='1`, the parameterized version returns 0 rows, and a `UNION` attack on password hashes is blocked by `web_app`'s permissions.
 - Admin pages check the role and return **403 Forbidden** to students.
